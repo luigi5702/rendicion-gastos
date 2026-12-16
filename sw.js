@@ -2,7 +2,7 @@
  * Guarda solo la "cáscara" de la app (página, íconos, logo) para que abra al instante.
  * Los datos y la app de Apps Script SIEMPRE se cargan en línea (no se guardan aquí).
  * Al cambiar cualquier archivo de este repositorio, sube el número de VERSION. */
-const VERSION = 'caja-chica-v4';   // ⚠ Súbelo (v3, v4…) cada vez que cambies archivos de este repositorio: activa el aviso
+const VERSION = 'caja-chica-v5';   // ⚠ Súbelo (v3, v4…) cada vez que cambies archivos de este repositorio: activa el aviso
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './logo-csa.png', './favicon.ico', './favicon-16.png', './favicon-32.png',
   './apple-touch-icon.png', './icon-48.png', './icon-72.png', './icon-96.png', './icon-144.png', './icon-192.png', './icon-512.png',
