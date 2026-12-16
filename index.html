@@ -88,6 +88,7 @@
       <button class="btn btn-blanco" id="btnReintentar1">Reintentar</button></div>
     <div class="aviso" id="msgOffline" hidden><b>Sin conexión a internet</b><br>Conéctate a datos o Wi-Fi para registrar rendiciones.<br><br>
       <button class="btn btn-blanco" id="btnReintentar2">Reintentar</button></div>
+    <button class="btn btn-texto" id="btnPlanBSplash" style="color:rgba(255,255,255,.85);font-size:13px">¿No carga? Abrir directamente</button>
     <div class="pie">RUC 20604346011 · Consorcio San Andrés</div>
   </div>
 
@@ -111,6 +112,14 @@
     <button class="btn btn-texto" id="btnCerrarI" aria-label="Cerrar">✕</button>
   </div>
 
+  <!-- Plan B: si aparece un error de Google dentro de la app (frecuente en iPhone) -->
+  <div class="instalar" id="planB" hidden style="top:calc(var(--safe-top) + 10px);bottom:auto">
+    <img src="icon-96.png" alt="">
+    <div class="txt"><b>¿Ves "401 · Se trata de un error"?</b>Ábrela directamente; se recordará en este equipo.</div>
+    <button class="btn btn-texto" id="cerrarPlanB" aria-label="Cerrar">✕</button>
+    <button class="btn btn-azul" id="btnPlanB">Abrir</button>
+  </div>
+
   <!-- Aviso: hay una versión nueva de la app instalable -->
   <div class="actualizar" id="bannerVersion" role="status" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -125,6 +134,12 @@
    * ======================================================================= */
   const APP_URL = 'https://script.google.com/macros/s/AKfycbwyIRoL-sz1UUG6SeUlcDvaHounDiETjjHtataI8lFjU6VWTIijiU4NZSjyqf_k94ZE/exec';
   const SEGUNDOS_LENTO = 15;
+
+  // Corrige errores comunes al copiar la URL: quita "/u/0/" (varias cuentas) y cambia "/dev" por "/exec"
+  const URL_APP = APP_URL.trim()
+    .replace(/\/macros\/u\/\d+\//, '/macros/')
+    .replace(/\/dev(?=$|[?#])/, '/exec')
+    .replace(/[?#].*$/, '');
 
   (function () {
     'use strict';
@@ -143,7 +158,8 @@
       splash.classList.remove('fuera');
       clearTimeout(timerLento);
       timerLento = setTimeout(() => { if (!cargada) $('msgLento').hidden = false; }, SEGUNDOS_LENTO * 1000);
-      app.src = APP_URL + (APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'app=pwa&v=' + Date.now();
+      if (modoDirecto()) { abrirDirecto(); return; }
+      app.src = URL_APP + '?app=pwa&v=' + Date.now();
     }
 
     function mostrarOffline() {
@@ -238,6 +254,25 @@
         }).catch(() => {});
       });
     }
+
+    /* ---------- Plan B: abrir la app sin marco ----------
+       En iPhone/iPad (y algunos navegadores con cookies bloqueadas) Google puede responder
+       "401 · Se trata de un error" dentro del marco. Como no se puede leer el contenido del marco,
+       se ofrece un botón para abrir la app directamente; la elección se recuerda en este equipo. */
+    function modoDirecto() { return leer('cc_modo') === 'directo'; }
+    function abrirDirecto() {
+      guardar('cc_modo', 'directo');
+      window.location.replace(URL_APP);
+    }
+    function mostrarPlanB() {
+      if (modoDirecto()) return;
+      $('planB').hidden = false;
+      setTimeout(() => { $('planB').hidden = true; }, 25000);
+    }
+    $('btnPlanB').addEventListener('click', abrirDirecto);
+    $('btnPlanBSplash').addEventListener('click', abrirDirecto);
+    $('cerrarPlanB').addEventListener('click', () => { $('planB').hidden = true; });
+    app.addEventListener('load', () => { if (esIOS()) setTimeout(mostrarPlanB, 1500); });
 
     cargar();
   })();
