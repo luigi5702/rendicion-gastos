@@ -66,6 +66,18 @@
     .instalar b{display:block;color:var(--azul-2);font-size:14px}
     .ios-share{display:inline-block;width:16px;height:16px;vertical-align:-3px}
 
+    /* Portada para iPhone/iPad (igual que Parte Diario): sin marco, botón para abrir y guía para "Agregar a Inicio" */
+    .ios{position:fixed;inset:0;z-index:8;background:#1C365E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:18px;padding:24px 28px calc(24px + var(--safe-bot));text-align:center}
+    .ios img{width:164px;height:164px;border-radius:36px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+    .ios h1{margin:6px 0 0;font-size:24px;font-weight:800}
+    .ios-btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 30px;border-radius:12px;background:#F2A900;
+      color:#1C2B45;font-size:19px;font-weight:800;text-decoration:none;border:0;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+    .ios-btn:active{transform:translateY(1px)}
+    .ios p{margin:4px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.95);max-width:340px}
+    .ios u{text-underline-offset:3px}
+    .ios small{font-size:12px;color:rgba(255,255,255,.6)}
+
     /* Aviso de nueva versión de la app instalable */
     .actualizar{position:fixed;top:calc(var(--safe-top) + 10px);left:50%;transform:translateX(-50%);z-index:6;width:min(520px,calc(100vw - 24px));
       display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:16px;color:#fff;
@@ -92,6 +104,15 @@
     <div class="pie">RUC 20604346011 · Consorcio San Andrés</div>
   </div>
 
+  <!-- Portada iPhone / iPad -->
+  <section class="ios" id="portadaIOS" hidden>
+    <img src="apple-touch-icon.png" alt="Caja Chica CSA">
+    <h1>Rendición de Caja Chica</h1>
+    <a class="ios-btn" id="btnAbrirIOS" href="#">Abrir Caja Chica</a>
+    <p id="iosGuia"><b>Para instalar en este iPhone:</b><br>toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>, <u>estando en esta pantalla</u>.</p>
+    <small>Consorcio San Andrés · Obra CHUCCHIS</small>
+  </section>
+
   <!-- App (Google Apps Script) -->
   <iframe id="app" title="Rendición de Caja Chica" allow="camera; clipboard-read; clipboard-write; fullscreen"></iframe>
 
@@ -110,14 +131,6 @@
       <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#0B5BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartir"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>
       <b style="display:inline;font-size:13px">Compartir</b> y luego <b style="display:inline;font-size:13px">«Añadir a pantalla de inicio»</b>.</div>
     <button class="btn btn-texto" id="btnCerrarI" aria-label="Cerrar">✕</button>
-  </div>
-
-  <!-- Plan B: si aparece un error de Google dentro de la app (frecuente en iPhone) -->
-  <div class="instalar" id="planB" hidden style="top:calc(var(--safe-top) + 10px);bottom:auto">
-    <img src="icon-96.png" alt="">
-    <div class="txt"><b>¿Ves "401 · Se trata de un error"?</b>Ábrela directamente; se recordará en este equipo.</div>
-    <button class="btn btn-texto" id="cerrarPlanB" aria-label="Cerrar">✕</button>
-    <button class="btn btn-azul" id="btnPlanB">Abrir</button>
   </div>
 
   <!-- Aviso: hay una versión nueva de la app instalable -->
@@ -158,7 +171,6 @@
       splash.classList.remove('fuera');
       clearTimeout(timerLento);
       timerLento = setTimeout(() => { if (!cargada) $('msgLento').hidden = false; }, SEGUNDOS_LENTO * 1000);
-      if (modoDirecto()) { abrirDirecto(); return; }
       app.src = URL_APP + '?app=pwa&v=' + Date.now();
     }
 
@@ -195,7 +207,7 @@
       const ultimo = Number(leer('cc_aviso_cerrado') || 0);
       if (Date.now() - ultimo < 7 * 24 * 3600 * 1000) return;     // no insistir por 7 días
       if (eventoInstalar) $('bannerAndroid').hidden = false;
-      else if (esIOS()) $('bannerIOS').hidden = false;
+
     }
 
     $('btnInstalar').addEventListener('click', async () => {
@@ -255,24 +267,24 @@
       });
     }
 
-    /* ---------- Plan B: abrir la app sin marco ----------
-       En iPhone/iPad (y algunos navegadores con cookies bloqueadas) Google puede responder
-       "401 · Se trata de un error" dentro del marco. Como no se puede leer el contenido del marco,
-       se ofrece un botón para abrir la app directamente; la elección se recuerda en este equipo. */
-    function modoDirecto() { return leer('cc_modo') === 'directo'; }
-    function abrirDirecto() {
-      guardar('cc_modo', 'directo');
-      window.location.replace(URL_APP);
-    }
-    function mostrarPlanB() {
-      if (modoDirecto()) return;
-      $('planB').hidden = false;
-      setTimeout(() => { $('planB').hidden = true; }, 25000);
-    }
-    $('btnPlanB').addEventListener('click', abrirDirecto);
+    /* ---------- iPhone / iPad: portada sin marco (como Parte Diario) ----------
+       En iOS, Google no deja usar la app dentro de un marco (error 401). Se muestra una portada con
+       el ícono; "Abrir" lleva a la app directamente. Instalando desde esta portada, el acceso
+       directo usa el ícono CSA y el nombre "Caja Chica". */
+    function abrirDirecto() { window.location.href = URL_APP; }
+    $('btnAbrirIOS').addEventListener('click', (e) => { e.preventDefault(); abrirDirecto(); });
     $('btnPlanBSplash').addEventListener('click', abrirDirecto);
-    $('cerrarPlanB').addEventListener('click', () => { $('planB').hidden = true; });
-    app.addEventListener('load', () => { if (esIOS()) setTimeout(mostrarPlanB, 1500); });
+
+    if (esIOS()) {
+      splash.classList.add('fuera');
+      $('portadaIOS').hidden = false;
+      if (enModoApp) {
+        // Abierta desde el ícono de inicio: va directo a la app
+        $('iosGuia').innerHTML = 'Abriendo la app…';
+        setTimeout(abrirDirecto, 350);
+      }
+      return;
+    }
 
     cargar();
   })();
