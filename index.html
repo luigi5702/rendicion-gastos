@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Caja Chica · Consorcio San Andrés</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Rendición de Caja Chica · Obra Chucchis · Consorcio San Andrés">
+  <meta name="theme-color" content="#0B5BC0">
+
+  <!-- PWA / Android -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <!-- iPhone / iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Caja Chica">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <style>
+    :root{
+      --azul:#0B5BC0; --azul-2:#0A3F92; --navy:#1A2B55;
+      --txt:#1F2933; --gris:#4A5568; --borde:#CFD9E8;
+      --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",Roboto,-apple-system,Arial,sans-serif;color:var(--txt);
+      background:linear-gradient(165deg,#DCE9FF 0%,#EEF2FF 50%,#E9E2FB 100%)}
+    [hidden]{display:none!important}
+
+    /* Franja de color bajo la barra de estado (iPhone con notch / Android) */
+    .statusbar{position:fixed;top:0;left:0;right:0;height:var(--safe-top);background:var(--azul);z-index:3}
+
+    /* La app de Apps Script ocupa toda la pantalla */
+    #app{position:fixed;top:var(--safe-top);left:0;right:0;bottom:0;width:100%;height:calc(100% - var(--safe-top));border:0;background:transparent;z-index:1}
+
+    /* Pantalla de carga */
+    .splash{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;
+      background:radial-gradient(circle at 90% 0%,rgba(120,180,255,.6),rgba(120,180,255,0) 50%),linear-gradient(160deg,var(--azul) 0%,var(--azul-2) 100%);
+      color:#fff;text-align:center;transition:opacity .45s ease}
+    .splash.fuera{opacity:0;pointer-events:none}
+    .logo{background:#fff;border:1.5px solid #B9CCEB;border-radius:999px;padding:14px 26px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .logo img{height:72px;display:block}
+    .splash h1{margin:6px 0 0;font-size:23px;font-weight:800}
+    .splash p{margin:0;font-size:14px;color:rgba(255,255,255,.88)}
+    .spin{width:38px;height:38px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:g .8s linear infinite;margin-top:8px}
+    @keyframes g{to{transform:rotate(360deg)}}
+    .aviso{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:14px 16px;max-width:320px;font-size:14px;line-height:1.4}
+    .btn{border:0;border-radius:14px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+    .btn-blanco{background:#fff;color:var(--azul-2)}
+    .btn-azul{background:linear-gradient(100deg,var(--azul),var(--azul-2));color:#fff}
+    .btn-texto{background:transparent;color:var(--gris);font-weight:600}
+    .pie{position:absolute;bottom:calc(18px + var(--safe-bot));font-size:12px;color:rgba(255,255,255,.75)}
+
+    /* Aviso de instalación */
+    .instalar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-bot));z-index:4;display:flex;align-items:center;gap:12px;
+      background:rgba(255,255,255,.92);border:1px solid #fff;border-radius:18px;padding:12px 12px 12px 14px;
+      box-shadow:0 12px 34px rgba(30,60,140,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sube .35s ease-out}
+    @keyframes sube{from{transform:translateY(20px);opacity:0}}
+    .instalar img{width:44px;height:44px;border-radius:12px;flex:0 0 auto}
+    .instalar .txt{flex:1;font-size:13px;line-height:1.35;color:var(--gris)}
+    .instalar b{display:block;color:var(--azul-2);font-size:14px}
+    .ios-share{display:inline-block;width:16px;height:16px;vertical-align:-3px}
+  </style>
+</head>
+<body>
+  <div class="statusbar"></div>
+
+  <!-- Pantalla de carga / sin conexión -->
+  <div class="splash" id="splash">
+    <div class="logo"><img src="logo-csa.png" alt="Consorcio San Andrés"></div>
+    <h1>Rendición de Caja Chica</h1>
+    <p>Obra CHUCCHIS · Área de Logística</p>
+    <div class="spin" id="spin"></div>
+    <div class="aviso" id="msgLento" hidden>La conexión está lenta. Seguimos intentando…<br><br>
+      <button class="btn btn-blanco" id="btnReintentar1">Reintentar</button></div>
+    <div class="aviso" id="msgOffline" hidden><b>Sin conexión a internet</b><br>Conéctate a datos o Wi-Fi para registrar rendiciones.<br><br>
+      <button class="btn btn-blanco" id="btnReintentar2">Reintentar</button></div>
+    <div class="pie">RUC 20604346011 · Consorcio San Andrés</div>
+  </div>
+
+  <!-- App (Google Apps Script) -->
+  <iframe id="app" title="Rendición de Caja Chica" allow="camera; clipboard-read; clipboard-write; fullscreen"></iframe>
+
+  <!-- Aviso: instalar (Android / escritorio) -->
+  <div class="instalar" id="bannerAndroid" hidden>
+    <img src="icons/icon-96.png" alt="">
+    <div class="txt"><b>Instalar Caja Chica</b>Acceso directo en tu pantalla de inicio.</div>
+    <button class="btn btn-texto" id="btnCerrarA" aria-label="Ahora no">Ahora no</button>
+    <button class="btn btn-azul" id="btnInstalar">Instalar</button>
+  </div>
+
+  <!-- Aviso: instalar (iPhone / iPad) -->
+  <div class="instalar" id="bannerIOS" hidden>
+    <img src="icons/icon-96.png" alt="">
+    <div class="txt"><b>Instala la app en tu iPhone</b>Toca
+      <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#0B5BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartir"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>
+      <b style="display:inline;font-size:13px">Compartir</b> y luego <b style="display:inline;font-size:13px">«Añadir a pantalla de inicio»</b>.</div>
+    <button class="btn btn-texto" id="btnCerrarI" aria-label="Cerrar">✕</button>
+  </div>
+
+  <script>
+  /* =======================================================================
+   *  CONFIGURACIÓN — pega aquí la URL de tu app web (la que termina en /exec)
+   *  Implementar → Gestionar implementaciones → copiar "URL de la aplicación web"
+   * ======================================================================= */
+  const APP_URL = 'https://script.google.com/macros/s/PEGA_AQUI_TU_ID/exec';
+  const SEGUNDOS_LENTO = 15;
+
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const splash = $('splash'), app = $('app');
+    let cargada = false, timerLento = null;
+
+    const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const enModoApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    function cargar() {
+      if (!navigator.onLine) { mostrarOffline(); return; }
+      cargada = false;
+      $('msgOffline').hidden = true; $('msgLento').hidden = true; $('spin').hidden = false;
+      splash.classList.remove('fuera');
+      clearTimeout(timerLento);
+      timerLento = setTimeout(() => { if (!cargada) $('msgLento').hidden = false; }, SEGUNDOS_LENTO * 1000);
+      app.src = APP_URL + (APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+    }
+
+    function mostrarOffline() {
+      splash.classList.remove('fuera');
+      $('spin').hidden = true; $('msgLento').hidden = true; $('msgOffline').hidden = false;
+    }
+
+    app.addEventListener('load', () => {
+      if (!app.src) return;
+      cargada = true;
+      clearTimeout(timerLento);
+      setTimeout(() => splash.classList.add('fuera'), 250);
+      setTimeout(mostrarAvisoInstalacion, 2500);
+    });
+
+    $('btnReintentar1').addEventListener('click', cargar);
+    $('btnReintentar2').addEventListener('click', cargar);
+    window.addEventListener('online', () => { if (!cargada) cargar(); });
+    window.addEventListener('offline', () => { if (!cargada) mostrarOffline(); });
+
+    /* ---------- Instalación ---------- */
+    let eventoInstalar = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); eventoInstalar = e; });
+    window.addEventListener('appinstalled', () => { $('bannerAndroid').hidden = true; guardar('cc_instalada', '1'); });
+
+    function esIOS() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function mostrarAvisoInstalacion() {
+      if (enModoApp || leer('cc_instalada')) return;
+      const ultimo = Number(leer('cc_aviso_cerrado') || 0);
+      if (Date.now() - ultimo < 7 * 24 * 3600 * 1000) return;     // no insistir por 7 días
+      if (eventoInstalar) $('bannerAndroid').hidden = false;
+      else if (esIOS()) $('bannerIOS').hidden = false;
+    }
+
+    $('btnInstalar').addEventListener('click', async () => {
+      if (!eventoInstalar) return;
+      eventoInstalar.prompt();
+      const r = await eventoInstalar.userChoice;
+      if (r.outcome === 'accepted') guardar('cc_instalada', '1');
+      eventoInstalar = null;
+      $('bannerAndroid').hidden = true;
+    });
+    const cerrarAviso = (id) => () => { $(id).hidden = true; guardar('cc_aviso_cerrado', String(Date.now())); };
+    $('btnCerrarA').addEventListener('click', cerrarAviso('bannerAndroid'));
+    $('btnCerrarI').addEventListener('click', cerrarAviso('bannerIOS'));
+
+    /* ---------- Service worker (permite instalar y abrir sin parpadeos) ---------- */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+
+    cargar();
+  })();
+  </script>
+</body>
+</html>
