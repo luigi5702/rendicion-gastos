@@ -77,6 +77,13 @@
     .ios p{margin:4px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.95);max-width:340px}
     .ios u{text-underline-offset:3px}
     .ios small{font-size:12px;color:rgba(255,255,255,.6)}
+    /* Abierta desde el ícono de inicio: solo ícono + "Cargando…" (como Parte Diario) */
+    .ios .ios-carga{display:none;flex-direction:column;align-items:center;gap:14px}
+    .ios.abriendo .ios-carga{display:flex}
+    .ios.abriendo h1,.ios.abriendo .ios-btn,.ios.abriendo #iosGuia,.ios.abriendo small{display:none}
+    .ios.abriendo img{width:132px;height:132px;border-radius:30px}
+    .ios-carga p{font-size:15px;color:rgba(255,255,255,.9)}
+    .ios-respaldo{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:8px 16px;font:inherit;font-size:13px;margin-top:8px}
 
     /* Aviso de nueva versión de la app instalable */
     .actualizar{position:fixed;top:calc(var(--safe-top) + 10px);left:50%;transform:translateX(-50%);z-index:6;width:min(520px,calc(100vw - 24px));
@@ -111,6 +118,11 @@
     <a class="ios-btn" id="btnAbrirIOS" href="#">Abrir Caja Chica</a>
     <p id="iosGuia"><b>Para instalar en este iPhone:</b><br>toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>, <u>estando en esta pantalla</u>.</p>
     <small>Consorcio San Andrés · Obra CHUCCHIS</small>
+    <div class="ios-carga" aria-live="polite">
+      <div class="spin"></div>
+      <p>Cargando Caja Chica…</p>
+      <button class="ios-respaldo" id="btnRespaldoIOS" hidden>¿No abre? Toca aquí</button>
+    </div>
   </section>
 
   <!-- App (Google Apps Script) -->
@@ -279,9 +291,15 @@
       splash.classList.add('fuera');
       $('portadaIOS').hidden = false;
       if (enModoApp) {
-        // Abierta desde el ícono de inicio: va directo a la app
-        $('iosGuia').innerHTML = 'Abriendo la app…';
-        setTimeout(abrirDirecto, 350);
+        // Abierta desde el ícono de inicio: solo ícono + "Cargando…" y entra directo a la app
+        $('portadaIOS').classList.add('abriendo');
+        const ir = () => window.location.replace(URL_APP);
+        setTimeout(ir, 60);
+        // Si iOS vuelve a esta pantalla (botón atrás / app reabierta), entra de nuevo sin mostrar botones
+        window.addEventListener('pageshow', (ev) => { if (ev.persisted) setTimeout(ir, 60); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(ir, 300); });
+        setTimeout(() => { $('btnRespaldoIOS').hidden = false; }, 8000);
+        $('btnRespaldoIOS').addEventListener('click', ir);
       }
       return;
     }
