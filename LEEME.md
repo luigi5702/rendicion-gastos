@@ -1,4 +1,4 @@
-# CAJA CHICA · CONSORCIO SAN ANDRÉS — Versión instalable (GitHub Pages)
+# CAJA CHICA · INCIMI S.A.C. — Versión instalable (GitHub Pages)
 
 Página que abre la app de Google Apps Script a pantalla completa, con ícono propio,
 pantalla de carga, aviso sin conexión y botón de instalación para Android e iPhone.
@@ -7,7 +7,7 @@ pantalla de carga, aviso sin conexión y botón de instalación para Android e i
 - `index.html` — página principal (aquí va la URL /exec de tu app)
 - `manifest.webmanifest` — nombre, colores e íconos de la app instalada
 - `sw.js` — service worker (necesario para que Android permita instalar)
-- `logo-csa.png` — logo de la pantalla de carga
+- `logo-incimi.png` — logo de la pantalla de carga
 - `favicon*.png`, `favicon.ico`, `icon-*.png`, `apple-touch-icon.png` — íconos de pestaña, Android e iPhone
 
 **Todos los archivos van sueltos en la raíz del repositorio (sin carpetas).**
